@@ -47,6 +47,34 @@ const server = http.createServer((req,res) => {
     await page.waitForFunction(()=>document.querySelector('#text').textContent.length>1000);
     await page.screenshot({path:path.join(__dirname,'safety-reader.png')});
     assert.deepEqual(errors,[]);
+    // 横向きで高さの少ない画面でも、設定と閉じるボタンは初めから画面内にある。
+    // tap() の自動スクロールで問題を隠さないよう、操作前の位置と重なりを調べる。
+    const mobile = await browser.newContext({isMobile:true,hasTouch:true});
+    const mobilePage = await mobile.newPage();
+    for (const [width,height] of [[740,320],[568,320],[844,390],[390,844],[768,1024]]) {
+      await mobilePage.setViewportSize({width,height});
+      await mobilePage.goto(base+'/a/?text=aozora_000773.txt');
+      await mobilePage.waitForFunction(()=>document.querySelector('#text').textContent.length>1000);
+      for (const mode of ['scroll','paged']) {
+        await mobilePage.locator('#settings-toggle').tap();
+        await mobilePage.locator('#mode-select').selectOption(mode);
+        await mobilePage.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+        const bounds = await mobilePage.locator('#settings').evaluate(panel=>{
+          const rect=panel.getBoundingClientRect(), button=document.getElementById('settings-close');
+          const close=button.getBoundingClientRect();
+          return {bottom:rect.bottom,closeTop:close.top,closeBottom:close.bottom,viewport:innerHeight,
+            closeExposed:button.contains(document.elementFromPoint(close.x+close.width/2,close.y+close.height/2))};
+        });
+        assert.ok(bounds.bottom<=bounds.viewport && bounds.closeTop>=0 && bounds.closeBottom<=bounds.viewport && bounds.closeExposed,
+          `${width}x${height} ${mode}: ${JSON.stringify(bounds)}`);
+        // パネル内の末尾まで移動でき、最後も閉じるボタンを操作できる。
+        await mobilePage.locator('#settings').evaluate(panel=>{panel.scrollTop=panel.scrollHeight;});
+        await mobilePage.locator('#settings-close').tap();
+        assert.equal(await mobilePage.locator('#settings').isVisible(),false);
+      }
+    }
+    await mobile.close();
     console.log('PASS: keyboard import, hash URL, reload, path isolation, save failure notice, narrow layout, bundled text, CSP/JS errors');
+    console.log('PASS: settings fit portrait/landscape/tablet viewports in scroll and paged modes');
   } finally { if(browser) await browser.close(); server.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;server.close();});
