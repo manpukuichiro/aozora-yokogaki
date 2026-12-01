@@ -1,7 +1,7 @@
 """青空文庫の人気作品を取得して texts/ に置き、texts/index.json を生成する。
 
 使い方（リポジトリのルートで）:
-    python tools/fetch_popular.py                  # ランキング 300 位までの作品
+    python tools/fetch_popular.py                  # ランキング 500 位までの作品
     python tools/fetch_popular.py --max-rank 100   # 範囲を変える
     python tools/fetch_popular.py --count 50       # 本数で区切る
     python tools/fetch_popular.py --dry-run    # 取得せず、選ばれる作品だけ表示
@@ -136,7 +136,7 @@ def extract_text(data):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--max-rank", type=int, default=300, help="ランキングの何位までを見るか（既定 300）")
+    parser.add_argument("--max-rank", type=int, default=500, help="ランキングの何位までを見るか（既定 500）")
     parser.add_argument("--count", type=int, default=None, help="取得する作品数の上限（既定は上限なし）")
     parser.add_argument("--ranking", default="2022_xhtml", help="ランキングのページ名（既定 2022_xhtml）")
     parser.add_argument("--sleep", type=float, default=1.0, help="リクエストの間隔（秒）")
